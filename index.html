@@ -1037,7 +1037,7 @@ var DATA = {"meta":{"start":"2026-12-01","end":"2027-12-31","count":396,"title":
         '<div class="eyebrow">QT NOTES</div>' +
         '<h1 class="home-title">나만의 QT 노트</h1>' +
         '<p class="home-sub">' + esc(note) + '</p>' +
-        '<div class="home-date">' + esc(fmtLong(inRange(today) ? today : FIRST)) + '</div>' +
+        '<div class="home-date">' + esc(fmtLong(today)) + '</div>' +
       '</div>' +
       (due ? '<div class="notify-banner show"><span>⏰</span><span>오늘의 QT 시간이에요. ' + esc(DAYS[due] ? refOf(DAYS[due]) : '') + ' 말씀을 펼쳐 보세요.</span>' +
         '<button class="x" data-act="close-banner">✕</button></div>' : '') +
