@@ -374,6 +374,67 @@ figure.illus figcaption { font-size: 12px; color: var(--ink-soft); margin-top: 7
   font-size: 12px;
   display: flex; align-items: center; justify-content: center;
 }
+
+/* ---------- QT 질문 + 답변 칸 ---------- */
+.qa-list { margin: 0; padding: 0; list-style: none; }
+.qa-item {
+  padding: 14px 0 4px;
+  border-bottom: 1px dashed var(--line);
+}
+.qa-item:first-child { padding-top: 2px; }
+.qa-item:last-child { border-bottom: none; padding-bottom: 0; }
+.qa-q {
+  display: flex;
+  gap: 9px;
+  align-items: flex-start;
+  font-size: 14.5px;
+  line-height: 1.72;
+  color: #44423C;
+}
+.qa-num {
+  flex: 0 0 auto;
+  width: 22px; height: 22px;
+  margin-top: 2px;
+  border-radius: 50%;
+  background: var(--sage-soft);
+  color: var(--sage);
+  font-size: 12px;
+  font-family: var(--sans);
+  display: flex; align-items: center; justify-content: center;
+}
+.qa-text { flex: 1; }
+.qa-input {
+  width: 100%;
+  min-height: 62px;
+  margin: 9px 0 10px;
+  padding: 10px 13px 10px 14px;
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--sage-line);
+  border-radius: 10px;
+  background: linear-gradient(180deg, #FFFEFB, #FDFBF6);
+  font-family: var(--serif);
+  font-size: 15px;
+  line-height: 1.8;
+  color: var(--ink);
+  resize: none;
+  overflow: hidden;
+  outline: none;
+  box-shadow: inset 0 1px 2px rgba(58, 56, 51, .035);
+  transition: border-color .15s, box-shadow .15s;
+}
+.qa-input::placeholder {
+  color: #B6AFA3;
+  font-family: var(--sans);
+  font-size: 13.5px;
+  letter-spacing: -0.01em;
+}
+.qa-input:focus {
+  border-color: var(--sage-line);
+  border-left-color: var(--sage);
+  background: #FFFEFB;
+  box-shadow: 0 0 0 3px rgba(74, 107, 93, .07);
+}
+.toc-row .mk .pen { margin-left: 3px; font-size: 11px; opacity: .8; }
 .prayer-box {
   margin-top: 12px;
   background: linear-gradient(180deg, #FFFDF9, #F9F4EA);
@@ -405,6 +466,7 @@ textarea:focus, input[type=text]:focus {
   box-shadow: 0 0 0 3px rgba(74, 107, 93, .07);
 }
 textarea { min-height: 84px; font-family: var(--serif); }
+textarea.qa-input { min-height: 62px; }
 textarea.tall { min-height: 120px; }
 .save-state { font-size: 11.5px; color: var(--ink-soft); text-align: right; margin-top: 5px; min-height: 16px; }
 
@@ -788,7 +850,25 @@ var DATA = {"meta":{"start":"2026-12-01","end":"2027-12-31","count":396,"title":
     if (typeof r.mood !== 'string') r.mood = '';
     if (typeof r.moodMemo !== 'string') r.moodMemo = '';
     if (typeof r.done !== 'boolean') r.done = false;
+    /* 질문 3가지 답변 — 예전 백업에 answers 로 들어 있어도 받아 준다 */
+    if (!Array.isArray(r.qAnswers)) {
+      var old = r.answers;
+      if (Array.isArray(old)) r.qAnswers = old.slice();
+      else if (old && typeof old === 'object') r.qAnswers = ['0', '1', '2'].map(function (k) { return old[k]; });
+      else r.qAnswers = [];
+    }
+    r.qAnswers = r.qAnswers.map(function (v) { return typeof v === 'string' ? v : ''; });
     return r;
+  }
+  function qAns(rec, i) { return typeof rec.qAnswers[i] === 'string' ? rec.qAnswers[i] : ''; }
+  function setQAns(rec, i, v) {
+    while (rec.qAnswers.length <= i) rec.qAnswers.push('');
+    rec.qAnswers[i] = v;
+  }
+  function hasQAns(rec) {
+    return !!(rec && Array.isArray(rec.qAnswers) && rec.qAnswers.some(function (v) {
+      return typeof v === 'string' && v.trim();
+    }));
   }
   function gRec(date) {
     if (!Array.isArray(J.gratitude[date])) J.gratitude[date] = [];
@@ -1060,7 +1140,17 @@ var DATA = {"meta":{"start":"2026-12-01","end":"2027-12-31","count":396,"title":
 
       '<div class="card">' +
         '<h3 class="card-title"><span class="emoji">💬</span>QT 질문 3가지</h3>' +
-        '<ul class="q-list">' + day.q.map(function (q) { return '<li>' + esc(q) + '</li>'; }).join('') + '</ul>' +
+        '<p class="card-sub">질문마다 내 생각을 적어 보세요. 적는 대로 자동으로 저장돼요.</p>' +
+        '<ol class="qa-list">' + day.q.map(function (q, qi) {
+          return '<li class="qa-item">' +
+            '<div class="qa-q"><span class="qa-num">' + (qi + 1) + '</span>' +
+              '<span class="qa-text">' + esc(q) + '</span></div>' +
+            '<textarea class="qa-input" rows="2" data-k="qa" data-d="' + ds + '" data-i="' + qi + '" ' +
+              'aria-label="질문 ' + (qi + 1) + ' 답변" ' +
+              'placeholder="여기에 내 생각과 답변을 적어 보세요...">' + esc(qAns(rec, qi)) + '</textarea>' +
+            '</li>';
+        }).join('') + '</ol>' +
+        '<div class="save-state"></div>' +
         '<div class="prayer-box"><span class="who">짧은 기도</span>' + esc(day.p) + '</div>' +
       '</div>' +
 
@@ -1129,6 +1219,16 @@ var DATA = {"meta":{"start":"2026-12-01","end":"2027-12-31","count":396,"title":
       saveJ(); J.settings.lastNotified = '';
       toast(this.value + '로 알림 시간을 바꿨어요.');
     });
+    growAnswers();
+  }
+
+  /* 답변 칸은 적은 만큼 늘어나게 */
+  function growOne(el) {
+    el.style.height = 'auto';
+    el.style.height = Math.max(el.scrollHeight, 62) + 'px';
+  }
+  function growAnswers() {
+    document.querySelectorAll('textarea.qa-input').forEach(growOne);
   }
 
   /* ---------------- 체크표 · 목차 ---------------- */
@@ -1189,7 +1289,8 @@ var DATA = {"meta":{"start":"2026-12-01","end":"2027-12-31","count":396,"title":
       return '<button class="toc-row' + (rec && rec.done ? ' done' : '') + '" data-act="jump" data-d="' + d + '">' +
         '<span class="dt">' + fmtShort(d) + ' ' + DOW[parse(d).getDay()] + '</span>' +
         '<span class="rf">' + esc(refOf(it)) + '</span>' +
-        '<span class="mk">' + (rec && rec.done ? '✓' : mood) + '</span></button>';
+        '<span class="mk">' + (rec && rec.done ? '✓' : mood) +
+          (hasQAns(rec) ? '<span class="pen" title="답변 적음">✍️</span>' : '') + '</span></button>';
     }).join('');
     return '<div class="toc-month"><button class="toc-toggle' + (openFirst ? ' open' : '') + '" data-act="toc">' +
       '<span>' + monthLabel(mk) + '</span><span class="tag-mini">' + esc(tag) + '</span>' +
@@ -1376,7 +1477,24 @@ var DATA = {"meta":{"start":"2026-12-01","end":"2027-12-31","count":396,"title":
         if (!o || typeof o !== 'object') throw new Error('형식 오류');
         var merge = window.confirm('지금 기록에 더할까요?\n\n확인 = 기존 기록에 합치기\n취소 = 가져온 파일로 바꾸기');
         if (merge) {
-          Object.keys(o.days || {}).forEach(function (d) { J.days[d] = Object.assign({}, J.days[d] || {}, o.days[d]); });
+          Object.keys(o.days || {}).forEach(function (d) {
+            var base = J.days[d] || {};
+            var inc = o.days[d] || {};
+            J.days[d] = Object.assign({}, base, inc);
+            /* 답변은 칸마다 비어 있지 않은 쪽을 남긴다 */
+            var mine = Array.isArray(base.qAnswers) ? base.qAnswers : [];
+            var theirs = Array.isArray(inc.qAnswers) ? inc.qAnswers : [];
+            var n = Math.max(mine.length, theirs.length);
+            if (n) {
+              var merged = [];
+              for (var qi = 0; qi < n; qi++) {
+                var a = typeof mine[qi] === 'string' ? mine[qi] : '';
+                var b = typeof theirs[qi] === 'string' ? theirs[qi] : '';
+                merged.push(a.trim() ? a : b);
+              }
+              J.days[d].qAnswers = merged;
+            }
+          });
           Object.keys(o.gratitude || {}).forEach(function (d) {
             var base = J.gratitude[d] || [];
             (o.gratitude[d] || []).forEach(function (x) {
@@ -1397,6 +1515,8 @@ var DATA = {"meta":{"start":"2026-12-01","end":"2027-12-31","count":396,"title":
           if (!J.days) J.days = {};
           if (!J.gratitude) J.gratitude = {};
           if (!J.prayer) J.prayer = {};
+          /* 예전 백업(답변 칸 이전)도 그대로 열리도록 기록 모양을 맞춘다 */
+          Object.keys(J.days).forEach(function (d) { dayRec(d); });
         }
         saveJ();
         toast('기록을 가져왔어요.');
@@ -1566,6 +1686,10 @@ var DATA = {"meta":{"start":"2026-12-01","end":"2027-12-31","count":396,"title":
     else if (kind === 'note') dayRec(date).note = t.value;
     else if (kind === 'action') dayRec(date).action.t = t.value;
     else if (kind === 'moodMemo') dayRec(date).moodMemo = t.value;
+    else if (kind === 'qa') {
+      setQAns(dayRec(date), +t.dataset.i || 0, t.value);
+      if (t.classList && t.classList.contains('qa-input')) growOne(t);
+    }
     else if (kind === 'g') { var g = gRec(date)[+t.dataset.i]; if (g) g.t = t.value; }
     else if (kind === 'p') { var p = pRec(date)[+t.dataset.i]; if (p) p.t = t.value; }
     saveSoon();
