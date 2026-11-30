@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>나만의 QT 노트</title>
 <meta name="theme-color" content="#FBF9F5">
-<meta name="description" content="2026년 12월부터 2027년 12월까지, 매일 성경 한 장을 읽고 기록하는 나만의 QT 노트">
+<meta name="description" content="2026년 12월 1일부터 매일 성경 한 장을 읽고 기록하는 나만의 QT 노트">
 <!-- 아이폰 홈 화면에 추가(웹앱) · GitHub Pages -->
 <link rel="manifest" href="./manifest.json">
 <link rel="apple-touch-icon" href="./apple-touch-icon.png">
@@ -556,7 +556,24 @@ textarea.tall { min-height: 120px; }
 .stat .v { font-family: var(--serif); font-size: 22px; color: var(--sage); line-height: 1.2; }
 .stat .k { font-size: 11.5px; color: var(--ink-soft); }
 
-.month-block { margin-top: 16px; }
+.month-block { margin-top: 16px; scroll-margin-top: 78px; }
+
+/* 연도 이동 — 2026년 12월부터 끝없이 */
+.year-bar { display: flex; align-items: center; gap: 8px; padding-bottom: 12px; }
+.year-bar .nav {
+  width: 38px; height: 38px;
+  border-radius: 50%;
+  border: 1px solid var(--sage-line);
+  background: #FFFDF9;
+  color: var(--sage);
+  font-size: 15px;
+  display: inline-flex; align-items: center; justify-content: center;
+  flex: 0 0 auto;
+}
+.year-bar .nav:disabled { opacity: .35; }
+.year-label { flex: 1; text-align: center; font-family: var(--serif); font-size: 19px; color: var(--sage); }
+.month-chips { display: flex; gap: 6px; flex-wrap: wrap; }
+.month-chips .chip { padding: 5px 10px; font-size: 12px; }
 .month-head {
   display: flex; align-items: center; gap: 8px;
   font-family: var(--serif);
@@ -785,6 +802,22 @@ var DATA = {"meta":{"start":"2026-12-01","end":"2027-12-31","count":396,"title":
   var FIRST = DATES[0];
   var LAST = DATES[DATES.length - 1];
 
+  /* ---------------- 무한 QT ----------------
+     2026-12-01 ~ 2027-12-31 은 원래 그 날의 말씀 그대로(기존 기록과 100% 호환).
+     그 뒤 날짜는 '월·일'이 같은 계획일의 말씀을 해마다 이어 읽는다.
+     (2027년 한 해 계획 = 365일 풀, 윤년 2월 29일은 2월 28일 말씀을 한 번 더) */
+  var POOL = {};
+  DATES.forEach(function (d) {
+    var md = d.slice(5);
+    if (!POOL[md] || d.slice(0, 4) === '2027') POOL[md] = d;
+  });
+  if (!POOL['02-29']) POOL['02-29'] = POOL['02-28'];
+  var YEAR_MIN = +FIRST.slice(0, 4);
+
+  function isDateStr(ds) { return typeof ds === 'string' && /^\d{4}-\d\d-\d\d$/.test(ds); }
+  function baseDateOf(ds) { return DAYS[ds] ? ds : (POOL[ds.slice(5)] || LAST); }
+  function dayAt(ds) { return DAYS[baseDateOf(ds)]; }
+
   var MOODS = [
     ['sun', '☀️', '맑음'], ['calm', '🍃', '잔잔'], ['heavy', '☁️', '답답'],
     ['sad', '🌧️', '슬픔'], ['busy', '⚡', '분주'], ['thanks', '🌸', '감사'],
@@ -905,11 +938,11 @@ var DATA = {"meta":{"start":"2026-12-01","end":"2027-12-31","count":396,"title":
     var d = parse(ds);
     return (d.getMonth() + 1) + '/' + d.getDate();
   }
-  function inRange(ds) { return ds >= FIRST && ds <= LAST; }
+  /* 계획 시작(2026-12-01) 이후면 언제든 볼 수 있다 — 위쪽으로는 끝이 없다. */
+  function inRange(ds) { return isDateStr(ds) && ds >= FIRST; }
   function clampDs(ds) {
-    if (!ds || !/^\d{4}-\d\d-\d\d$/.test(ds)) ds = todayStr();
+    if (!isDateStr(ds)) ds = todayStr();
     if (ds < FIRST) return FIRST;
-    if (ds > LAST) return LAST;
     return ds;
   }
   function defaultDate() {
@@ -994,10 +1027,9 @@ var DATA = {"meta":{"start":"2026-12-01","end":"2027-12-31","count":396,"title":
   /* ---------------- 홈 ---------------- */
   function renderHome() {
     showOnly('home');
-    var done = 0, total = DATES.length;
-    DATES.forEach(function (d) { if (J.days[d] && J.days[d].done) done++; });
+    var done = stats().done;
     var today = todayStr();
-    var note = inRange(today) ? '오늘도 마음의 노트를 펼쳐 보세요' : '12월 1일부터 시작되는 396일의 노트예요';
+    var note = inRange(today) ? '오늘도 마음의 노트를 펼쳐 보세요' : '2026년 12월 1일부터 매일 이어지는 노트예요';
     var due = notifyDue();
     var el = viewEl('home');
     el.innerHTML =
@@ -1011,7 +1043,7 @@ var DATA = {"meta":{"start":"2026-12-01","end":"2027-12-31","count":396,"title":
         '<button class="x" data-act="close-banner">✕</button></div>' : '') +
       '<div class="shelf">' +
         '<button class="shelf-item" data-act="open-qt">' +
-          '<span class="cover">' + coverSVG('qt', ['매일', 'QT 노트'], '📖', '2026.12 – 2027.12') + '</span>' +
+          '<span class="cover">' + coverSVG('qt', ['매일', 'QT 노트'], '📖', '2026.12 – ∞') + '</span>' +
           '<span class="shelf-label">📖 매일 QT 노트</span>' +
           '<span class="shelf-note">성경 1장 · 해설 · 묵상</span>' +
         '</button>' +
@@ -1026,14 +1058,14 @@ var DATA = {"meta":{"start":"2026-12-01","end":"2027-12-31","count":396,"title":
           '<span class="shelf-note">기도제목과 응답 체크</span>' +
         '</button>' +
         '<button class="shelf-item" data-act="open-tracker">' +
-          '<span class="cover">' + coverSVG('toc', ['체크표', '· 목차'], '📅', '13개월 한눈에') + '</span>' +
+          '<span class="cover">' + coverSVG('toc', ['체크표', '· 목차'], '📅', '연도별 한눈에') + '</span>' +
           '<span class="shelf-label">📅 체크표 · 목차</span>' +
           '<span class="shelf-note">완료 체크 · 바로가기</span>' +
         '</button>' +
       '</div>' +
       '<div class="home-foot">' +
         '<div class="mini-card">' +
-          '<h4>지금까지 ' + done + '일 / ' + total + '일</h4>' +
+          '<h4>지금까지 ' + done + '일 완료</h4>' +
           '<p>' + (done ? '한 걸음씩 쌓이고 있어요. 오늘 하루도 남겨 두세요.' : '첫 장을 펼치면 체크표에 하나씩 쌓여요.') + '</p>' +
           '<div class="row-btns">' +
             '<button class="btn" data-act="open-today">오늘 QT 열기</button>' +
@@ -1078,7 +1110,7 @@ var DATA = {"meta":{"start":"2026-12-01","end":"2027-12-31","count":396,"title":
     ds = clampDs(ds);
     J.settings.lastDate = ds;
     saveSoon();
-    var day = DAYS[ds];
+    var day = dayAt(ds);
     if (!day) { go('#/tracker'); return; }
     var rec = dayRec(ds);
     var book = BOOKS[day.b];
@@ -1094,9 +1126,9 @@ var DATA = {"meta":{"start":"2026-12-01","end":"2027-12-31","count":396,"title":
         '<div class="date-main date-jump">' +
           '<div class="d1">' + esc(fmtLong(ds)) + '</div>' +
           '<div class="d2">' + esc(day.t) + ' · ' + esc(refOf(day)) + '</div>' +
-          '<input type="date" id="datePick" min="' + FIRST + '" max="' + LAST + '" value="' + ds + '" aria-label="날짜 선택">' +
+          '<input type="date" id="datePick" min="' + FIRST + '" value="' + ds + '" aria-label="날짜 선택">' +
         '</div>' +
-        '<button class="nav" data-act="next"' + (inRange(next) ? '' : ' disabled') + '>›</button>' +
+        '<button class="nav" data-act="next">›</button>' +
       '</div>' +
 
       '<div class="card" style="padding:14px 16px">' +
@@ -1107,9 +1139,8 @@ var DATA = {"meta":{"start":"2026-12-01","end":"2027-12-31","count":396,"title":
           '<span style="margin-left:auto;font-size:12px;color:var(--ink-soft)">' + (rec.mood && mood ? mood[1] + ' ' + mood[2] : '') + '</span>' +
         '</div>' +
         '<details style="margin-top:12px"><summary style="cursor:pointer;font-size:13px;color:var(--sage)">이번 달 체크표와 목차 펼치기</summary>' +
-          '<div class="month-head">' + ds.slice(0, 4) + '.' + ds.slice(5, 7) + '<span class="count">' +
-            DATES.filter(function (d) { return d.slice(0, 7) === ds.slice(0, 7) && J.days[d] && J.days[d].done; }).length + ' / ' +
-            DATES.filter(function (d) { return d.slice(0, 7) === ds.slice(0, 7); }).length + '일</span></div>' +
+          '<div class="month-head">' + monthLabel(ds.slice(0, 7)) + '<span class="count">' +
+            doneIn(datesOfMonth(ds.slice(0, 7))) + ' / ' + datesOfMonth(ds.slice(0, 7)).length + '일</span></div>' +
           calendarHTML(ds.slice(0, 7)) + tocHTML(ds.slice(0, 7), false) +
         '</details>' +
       '</div>' +
@@ -1208,7 +1239,7 @@ var DATA = {"meta":{"start":"2026-12-01","end":"2027-12-31","count":396,"title":
       '<div class="pager">' +
         '<button class="btn" data-act="prev"' + (inRange(prev) ? '' : ' disabled') + '>‹ 이전 날</button>' +
         '<button class="btn" data-act="open-tracker">목차 보기</button>' +
-        '<button class="btn" data-act="next"' + (inRange(next) ? '' : ' disabled') + '>다음 날 ›</button>' +
+        '<button class="btn" data-act="next">다음 날 ›</button>' +
       '</div>';
     var pick = document.getElementById('datePick');
     if (pick) pick.addEventListener('change', function () { go('#/qt/' + clampDs(this.value)); });
@@ -1231,30 +1262,43 @@ var DATA = {"meta":{"start":"2026-12-01","end":"2027-12-31","count":396,"title":
     document.querySelectorAll('textarea.qa-input').forEach(growOne);
   }
 
-  /* ---------------- 체크표 · 목차 ---------------- */
-  function monthKeys() {
-    var out = [], cur = parse(FIRST), end = parse(LAST);
-    while (cur <= end) {
-      out.push(cur.getFullYear() + '-' + pad(cur.getMonth() + 1));
-      cur = new Date(cur.getFullYear(), cur.getMonth() + 1, 1);
-    }
-    return out;
-  }
+  /* ---------------- 체크표 · 목차 (연도별) ---------------- */
   function monthLabel(mk) {
     return mk.split('-')[0] + '.' + mk.split('-')[1];
   }
+  /* 그 달의 날짜 목록 — 계획 시작(2026-12-01) 이전 날은 빼고, 그 뒤로는 끝없이 이어진다. */
+  function datesOfMonth(mk) {
+    var y = +mk.split('-')[0], m = +mk.split('-')[1];
+    if (!y || !m) return [];
+    var lastDay = new Date(y, m, 0).getDate();
+    var out = [];
+    for (var d = 1; d <= lastDay; d++) {
+      var ds = y + '-' + pad(m) + '-' + pad(d);
+      if (ds >= FIRST) out.push(ds);
+    }
+    return out;
+  }
+  function monthsOfYear(y) {
+    var out = [];
+    for (var m = 1; m <= 12; m++) {
+      var mk = y + '-' + pad(m);
+      if (datesOfMonth(mk).length) out.push(mk);
+    }
+    return out;
+  }
+  function doneIn(dates) {
+    return dates.filter(function (d) { return J.days[d] && J.days[d].done; }).length;
+  }
   function stats() {
     var done = 0;
-    DATES.forEach(function (d) { if (J.days[d] && J.days[d].done) done++; });
+    Object.keys(J.days).forEach(function (d) {
+      if (inRange(d) && J.days[d] && J.days[d].done) done++;
+    });
     var streak = 0;
-    var sorted = DATES.filter(function (d) { return J.days[d] && J.days[d].done; });
-    if (sorted.length) {
-      var lastDone = sorted[sorted.length - 1];
-      var cursor = lastDone;
-      while (J.days[cursor] && J.days[cursor].done) { streak++; cursor = shift(cursor, -1); }
-      if (lastDone < shift(todayStr(), -1)) streak = 0;
-    }
-    return { done: done, streak: streak, total: DATES.length };
+    var cursor = todayStr();
+    if (!(J.days[cursor] && J.days[cursor].done)) cursor = shift(cursor, -1);
+    while (J.days[cursor] && J.days[cursor].done) { streak++; cursor = shift(cursor, -1); }
+    return { done: done, streak: streak };
   }
   function calendarHTML(mk) {
     var y = +mk.split('-')[0], m = +mk.split('-')[1];
@@ -1265,7 +1309,7 @@ var DATA = {"meta":{"start":"2026-12-01","end":"2027-12-31","count":396,"title":
     for (var i = 0; i < first.getDay(); i++) cells += '<div class="cal-cell empty"></div>';
     for (var d = 1; d <= lastDay; d++) {
       var ds = y + '-' + pad(m) + '-' + pad(d);
-      var inplan = DAYS[ds];
+      var inplan = ds >= FIRST;
       var rec = J.days[ds];
       var cls = 'cal-cell';
       if (!inplan) cls += ' out';
@@ -1278,12 +1322,11 @@ var DATA = {"meta":{"start":"2026-12-01","end":"2027-12-31","count":396,"title":
     return '<div class="cal-grid">' + cells + '</div>';
   }
   function tocHTML(mk, openFirst) {
-    var rows = DATES.filter(function (d) { return d.slice(0, 7) === mk; });
+    var rows = datesOfMonth(mk);
     if (!rows.length) return '';
-    var tag = DAYS[rows[0]].t;
-    var doneCount = rows.filter(function (d) { return J.days[d] && J.days[d].done; }).length;
+    var tag = dayAt(rows[0]).t;
     var body = rows.map(function (d) {
-      var it = DAYS[d];
+      var it = dayAt(d);
       var rec = J.days[d];
       var mood = rec && rec.mood && MOOD_MAP[rec.mood] ? MOOD_MAP[rec.mood][1] : '';
       return '<button class="toc-row' + (rec && rec.done ? ' done' : '') + '" data-act="jump" data-d="' + d + '">' +
@@ -1297,11 +1340,19 @@ var DATA = {"meta":{"start":"2026-12-01","end":"2027-12-31","count":396,"title":
       '<span class="chev">▶</span></button>' +
       '<div class="toc-body' + (openFirst ? ' open' : '') + '">' + body + '</div></div>';
   }
+  /* 연도 선택 — 2026년 12월부터 끝없이 넘겨 볼 수 있다. */
+  var trackerYear = null;
   function renderTracker() {
     showOnly('tracker');
     setTitle('✅ 체크표 · 목차');
     var st = stats();
-    var months = monthKeys();
+    var y = trackerYear || +currentDate().slice(0, 4);
+    if (y < YEAR_MIN) y = YEAR_MIN;
+    trackerYear = y;
+    var months = monthsOfYear(y);
+    var yearDone = 0;
+    months.forEach(function (mk) { yearDone += doneIn(datesOfMonth(mk)); });
+    var thisMonth = clampDs(todayStr()).slice(0, 7);
     var el = viewEl('tracker');
     el.innerHTML =
       '<div class="home-head" style="padding:22px 0 8px"><div class="eyebrow">MY QT CHECK</div>' +
@@ -1310,15 +1361,25 @@ var DATA = {"meta":{"start":"2026-12-01","end":"2027-12-31","count":396,"title":
       '<div class="card"><div class="stat-row">' +
         '<div class="stat"><div class="v">' + st.done + '</div><div class="k">완료한 날</div></div>' +
         '<div class="stat"><div class="v">' + st.streak + '</div><div class="k">연속</div></div>' +
-        '<div class="stat"><div class="v">' + (st.total - st.done) + '</div><div class="k">남은 날</div></div>' +
-      '</div><p class="card-sub" style="margin:0">' + FIRST + ' ~ ' + LAST + ' · 총 ' + st.total + '일</p></div>' +
-      '<div class="card"><h3 class="card-title"><span class="emoji">✅</span>앞장 체크표</h3>' +
+        '<div class="stat"><div class="v">' + yearDone + '</div><div class="k">' + y + '년 완료</div></div>' +
+      '</div><p class="card-sub" style="margin:0">' + FIRST + '부터 매일 이어지는 QT · 해가 바뀌면 같은 날의 말씀을 다시 읽어요</p></div>' +
+      '<div class="card">' +
+        '<div class="year-bar">' +
+          '<button class="nav" data-act="year-prev"' + (y <= YEAR_MIN ? ' disabled' : '') + ' aria-label="이전 해">‹</button>' +
+          '<div class="year-label">' + y + '년</div>' +
+          '<button class="nav" data-act="year-next" aria-label="다음 해">›</button>' +
+          '<button class="chip" data-act="year-today">오늘로</button>' +
+        '</div>' +
+        '<div class="month-chips">' + months.map(function (mk) {
+          return '<button class="chip' + (mk === thisMonth ? ' on' : '') + '" data-act="month-jump" data-m="' + mk + '">' +
+            (+mk.slice(5, 7)) + '월</button>';
+        }).join('') + '</div>' +
+      '</div>' +
+      '<div class="card"><h3 class="card-title"><span class="emoji">✅</span>' + y + '년 체크표</h3>' +
         months.map(function (mk) {
-          var rows = DATES.filter(function (d) { return d.slice(0, 7) === mk; });
-          if (!rows.length) return '';
-          var done = rows.filter(function (d) { return J.days[d] && J.days[d].done; }).length;
-          return '<div class="month-block"><div class="month-head">' + monthLabel(mk) +
-            '<span class="count">' + done + ' / ' + rows.length + '일</span></div>' + calendarHTML(mk) + '</div>';
+          var rows = datesOfMonth(mk);
+          return '<div class="month-block" id="mb-' + mk + '"><div class="month-head">' + monthLabel(mk) +
+            '<span class="count">' + doneIn(rows) + ' / ' + rows.length + '일</span></div>' + calendarHTML(mk) + '</div>';
         }).join('') +
       '</div>' +
       '<div class="card"><h3 class="card-title"><span class="emoji">📑</span>목차</h3>' +
@@ -1342,7 +1403,7 @@ var DATA = {"meta":{"start":"2026-12-01","end":"2027-12-31","count":396,"title":
         '<button class="nav" data-act="g-prev"' + (inRange(shift(ds, -1)) ? '' : ' disabled') + '>‹</button>' +
         '<div class="date-main date-jump"><div class="d1">' + esc(fmtLong(ds)) + '</div>' +
           '<div class="d2">오늘 감사한 일들</div>' +
-          '<input type="date" id="datePick" min="' + FIRST + '" max="' + LAST + '" value="' + ds + '">' +
+          '<input type="date" id="datePick" min="' + FIRST + '" value="' + ds + '">' +
         '</div>' +
         '<button class="nav" data-act="g-next"' + (inRange(shift(ds, 1)) ? '' : ' disabled') + '>›</button>' +
       '</div>' +
@@ -1388,7 +1449,7 @@ var DATA = {"meta":{"start":"2026-12-01","end":"2027-12-31","count":396,"title":
         '<button class="nav" data-act="p-prev"' + (inRange(shift(ds, -1)) ? '' : ' disabled') + '>‹</button>' +
         '<div class="date-main date-jump"><div class="d1">' + esc(fmtLong(ds)) + '</div>' +
           '<div class="d2">기도제목 · 응답 ' + answered + '건</div>' +
-          '<input type="date" id="datePick" min="' + FIRST + '" max="' + LAST + '" value="' + ds + '">' +
+          '<input type="date" id="datePick" min="' + FIRST + '" value="' + ds + '">' +
         '</div>' +
         '<button class="nav" data-act="p-next"' + (inRange(shift(ds, 1)) ? '' : ' disabled') + '>›</button>' +
       '</div>' +
@@ -1540,7 +1601,7 @@ var DATA = {"meta":{"start":"2026-12-01","end":"2027-12-31","count":396,"title":
       case 'open-qt': go('#/qt/' + defaultDate()); break;
       case 'open-g': go('#/g/' + defaultDate()); break;
       case 'open-p': go('#/p/' + defaultDate()); break;
-      case 'open-tracker': go('#/tracker'); break;
+      case 'open-tracker': trackerYear = null; go('#/tracker'); break;
       case 'open-today': go('#/qt/' + clampDs(todayStr())); break;
       case 'prev': go('#/qt/' + shift(currentDate(), -1)); break;
       case 'next': go('#/qt/' + shift(currentDate(), 1)); break;
@@ -1549,6 +1610,26 @@ var DATA = {"meta":{"start":"2026-12-01","end":"2027-12-31","count":396,"title":
       case 'p-prev': go('#/p/' + shift(currentDate(), -1)); break;
       case 'p-next': go('#/p/' + shift(currentDate(), 1)); break;
       case 'jump': go('#/qt/' + clampDs(ds)); break;
+      case 'year-prev': {
+        trackerYear = Math.max(YEAR_MIN, (trackerYear || +currentDate().slice(0, 4)) - 1);
+        renderTracker(); window.scrollTo(0, 0);
+        break;
+      }
+      case 'year-next': {
+        trackerYear = (trackerYear || +currentDate().slice(0, 4)) + 1;
+        renderTracker(); window.scrollTo(0, 0);
+        break;
+      }
+      case 'year-today': {
+        trackerYear = +clampDs(todayStr()).slice(0, 4);
+        renderTracker(); window.scrollTo(0, 0);
+        break;
+      }
+      case 'month-jump': {
+        var mb = document.getElementById('mb-' + el.dataset.m);
+        if (mb) mb.scrollIntoView({ block: 'start', behavior: 'smooth' });
+        break;
+      }
       case 'toc': {
         el.classList.toggle('open');
         var body = el.nextElementSibling;

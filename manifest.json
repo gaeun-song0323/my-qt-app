@@ -1,7 +1,7 @@
 {
   "name": "나만의 QT 노트",
   "short_name": "QT 노트",
-  "description": "2026년 12월부터 2027년 12월까지, 매일 성경 한 장을 읽고 기록하는 나만의 QT 노트",
+  "description": "2026년 12월 1일부터 매일 성경 한 장을 읽고 기록하는 나만의 QT 노트",
   "lang": "ko",
   "start_url": "./index.html",
   "scope": "./",
