@@ -1,7 +1,7 @@
 /* 나만의 QT 노트 — 웹 버전 오프라인 캐시
    인터넷이 끊겨도 홈 화면 앱이 열리도록, 열 때마다 새 파일을 받아 두고
    실패하면 마지막에 받아 둔 파일을 보여 준다(network-first). */
-const CACHE = 'qt-note-web-v3';
+const CACHE = 'qt-note-web-v4';
 const ASSETS = [
   './index.html',
   './manifest.json',
