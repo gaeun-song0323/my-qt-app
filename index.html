@@ -2350,7 +2350,7 @@ var DATA = {"meta":{"start":"2026-12-01","end":"2027-12-31","count":396,"title":
   /* ---------------- 내보내기 / 가져오기 ---------------- */
   function exportJSON() {
     var data = JSON.stringify(J, null, 2);
-    var fname = 'QT노트_백업_' + todayStr() + '.json';
+    var fname = '은혜의창_백업_' + todayStr() + '.json';
     try {
       if (window.AndroidBridge && typeof AndroidBridge.saveBackup === 'function') {
         var saved = AndroidBridge.saveBackup(fname, data);
