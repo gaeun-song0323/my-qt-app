@@ -7,7 +7,7 @@
 
 | 파일 | 쓰임 |
 | --- | --- |
-| `index.html` | 앱 전체 (앱 `qt-app/index.html`과 똑같은 한 장, 3.9MB) |
+| `index.html` | 앱 전체 (앱 `qt-app/index.html`과 똑같은 한 장, 5.4MB — 글꼴 5가지도 안에 들어 있음) |
 | `bible-data.js` | 성경 66권 1,189장 본문 (4.3MB, 처음 성경통독을 열 때 한 번만 불러옴) |
 | `manifest.json` | 홈 화면에 추가할 때 쓰는 이름·색·아이콘 |
 | `apple-touch-icon.png` | 180×180 · 아이폰 홈 화면 아이콘 |
