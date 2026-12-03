@@ -1099,22 +1099,58 @@ body { min-height: 100dvh; }
   background: var(--sage); border: 2px solid #FFFDF9;
 }
 
+/* ---------- 유튜브 뮤직 바로가기 (재생 컨트롤 오른쪽 끝) ---------- */
+.bgm-yt {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 34px;
+  padding: 0 9px 0 7px;
+  border-radius: 17px;
+  border: 1px solid var(--line);
+  background: #FFFEFB;
+  color: var(--ink-soft);
+  text-decoration: none;
+  transition: background .15s, border-color .15s, transform .12s;
+}
+.bgm-yt:hover { background: #FFF7F7; border-color: #F1D3D6; }
+.bgm-yt:active { transform: scale(.95); background: #FFF0F1; border-color: #EFC2C7; }
+.bgm-yt-mark { flex: 0 0 auto; display: block; width: 20px; height: 20px; }
+.bgm-yt-mark svg { display: block; width: 20px; height: 20px; }
+.bgm-yt-txt {
+  font-size: 11.5px;
+  letter-spacing: -.01em;
+  white-space: nowrap;
+  color: var(--ink-soft);
+}
+
 /* 컨트롤이 화면 아래를 덮지 않도록 */
 body.has-bgm { padding-bottom: calc(72px + var(--safe-bottom)); }
 body.has-bgm .toast { bottom: calc(88px + var(--safe-bottom)); }
 body.has-bgm .wrap { padding-bottom: calc(88px + var(--safe-bottom)); }
 
-@media (max-width: 400px) {
-  .bgm { gap: 6px; padding: 6px 8px 6px 7px; }
-  .bgm-play { width: 40px; height: 40px; }
-  #bgmTitle { font-size: 13.5px; }
-  #bgmVol { width: 56px; }
-  .bgm-next { width: 32px; height: 32px; }
+@media (max-width: 600px) {
+  .bgm-yt { width: 34px; padding: 0; justify-content: center; }
+  .bgm-yt-txt { display: none; }
+}
+@media (max-width: 520px) {
+  .bgm-vol-ic { display: none; }
+  #bgmVol { width: 50px; }
+  #bgmTitle { font-size: 13px; }
+}
+@media (max-width: 440px) {
+  .bgm-idx { display: none; }
+}
+@media (max-width: 380px) {
+  #bgmVol { width: 44px; }
+  #bgmTitle { font-size: 12.5px; }
 }
 @media (max-width: 340px) {
+  /* 아주 좁은 화면: 곡 이름을 누르면 다음 곡이라 ⏭ 은 접는다 */
+  .bgm-next { display: none; }
   .bgm-vol-ic { display: none; }
-  #bgmVol { width: 46px; }
-  .bgm-idx { display: none; }
+  #bgmVol { width: 40px; }
 }
 
 </style>
@@ -2324,6 +2360,7 @@ var BGM_DATA = {tracks: [
   if (!DATA.length) return;
 
   var LS_KEY = 'qt-bgm.v1';
+  var YT_URL = 'https://music.youtube.com/';   /* 유튜브 뮤직 바로가기 */
   var PASSES = 2;        /* 한 곡을 두 번(1·2절처럼) 이어 연주 */
   var BREATH = 1.6;      /* 1절과 2절 사이 숨 */
   var GAP = 3.2;         /* 다음 곡까지 여운 */
@@ -2610,7 +2647,7 @@ var BGM_DATA = {tracks: [
   /* ------------------------------------------------------------ 엔진 */
   var S = {
     ctx: null, graph: null, playing: false, track: 0, vol: 0.5, muted: 0,
-    timer: null, events: [], len: 0, pos: 0, absStart: 0, elapsed: 0, pending: false
+    timer: null, suspendT: null, events: [], len: 0, pos: 0, absStart: 0, elapsed: 0, pending: false
   };
 
   var saved = loadSaved();
@@ -2705,6 +2742,7 @@ var BGM_DATA = {tracks: [
   function play() {
     if (S.playing) return true;
     if (!ensure()) { toast('이 브라우저에서는 소리를 낼 수 없어요.'); return false; }
+    clearTimeout(S.suspendT);
     var ctx = S.ctx;
     S.playing = true;
     try { if (ctx.state === 'suspended') ctx.resume(); } catch (err) { /* 아래에서 확인 */ }
@@ -2746,10 +2784,35 @@ var BGM_DATA = {tracks: [
         g.setTargetAtTime(0, now, 0.08);
       } catch (err) { /* 무시 */ }
     }
+    /* 소리를 멈춘 뒤에는 오디오 세션도 놓아 준다.
+       유튜브 뮤직 같은 다른 앱을 켰을 때 소리가 겹치거나 포커스를 뺏지 않도록. */
+    clearTimeout(S.suspendT);
+    S.suspendT = setTimeout(function () {
+      if (!S.playing && S.ctx && S.ctx.state === 'running') {
+        try { S.ctx.suspend(); } catch (err) { /* 무시 */ }
+      }
+    }, 260);
     paint(); saveSaved();
   }
 
   function toggle() { if (S.playing) pause(); else play(); }
+
+  /* 유튜브 뮤직 바로가기 — 웹은 새 탭, 안드로이드 앱은 휴대폰의 유튜브 뮤직 앱/브라우저.
+     내장 반주가 켜져 있으면 먼저 멈춰 두 오디오가 겹치지 않게 한다. */
+  function openYouTubeMusic(e) {
+    if (S.playing) pause();
+    var bridge = window.AndroidBridge;   /* APK 의 MainActivity 가 넣어 주는 다리 */
+    if (bridge && typeof bridge.openExternal === 'function') {
+      try {
+        if (bridge.openExternal(YT_URL)) {
+          if (e && e.preventDefault) e.preventDefault();
+          if (e && e.stopPropagation) e.stopPropagation();
+          return false;
+        }
+      } catch (err) { /* 다리를 못 쓰면 링크 그대로 연다 */ }
+    }
+    return true;   /* 웹·PWA: <a target="_blank"> 로 새 탭 */
+  }
 
   function next() {
     S.track = (S.track + 1) % DATA.length;
@@ -2805,7 +2868,18 @@ var BGM_DATA = {tracks: [
       '<div class="bgm-vol">' +
         '<span class="bgm-vol-ic" id="bgmVolIc">🔉</span>' +
         '<input type="range" id="bgmVol" min="0" max="100" step="1" value="50" aria-label="배경음악 볼륨">' +
-      '</div>';
+      '</div>' +
+      '<a class="bgm-yt" id="bgmYt" href="' + YT_URL + '" target="_blank" rel="noopener"' +
+        ' aria-label="유튜브 뮤직 열기" title="유튜브 뮤직 열기">' +
+        '<span class="bgm-yt-mark" aria-hidden="true">' +
+          '<svg viewBox="0 0 24 24" width="20" height="20">' +
+            '<circle cx="12" cy="12" r="11" fill="#FF0033"></circle>' +
+            '<circle cx="12" cy="12" r="7.4" fill="none" stroke="#FFFFFF" stroke-width="1.7"></circle>' +
+            '<path d="M10.4 8.7 16 12l-5.6 3.3z" fill="#FFFFFF"></path>' +
+          '</svg>' +
+        '</span>' +
+        '<span class="bgm-yt-txt">유튜브 뮤직</span>' +
+      '</a>';
 
     document.body.appendChild(wrap);
     document.body.classList.add('has-bgm');
@@ -2820,6 +2894,7 @@ var BGM_DATA = {tracks: [
     el.vol = wrap.querySelector('#bgmVol');
     el.volIc = wrap.querySelector('#bgmVolIc');
     el.wave = wrap.querySelector('#bgmWave');
+    el.yt = wrap.querySelector('#bgmYt');
 
     el.play.addEventListener('click', function (e) { e.stopPropagation(); toggle(); });
     el.next.addEventListener('click', function (e) { e.stopPropagation(); next(); });
@@ -2830,6 +2905,7 @@ var BGM_DATA = {tracks: [
     });
     el.vol.addEventListener('click', function (e) { e.stopPropagation(); });
     el.vol.addEventListener('change', function () { saveSaved(); });
+    el.yt.addEventListener('click', function (e) { e.stopPropagation(); openYouTubeMusic(e); });
     wrap.addEventListener('click', function (e) { e.stopPropagation(); });
 
     paint();
@@ -2881,6 +2957,7 @@ var BGM_DATA = {tracks: [
       };
     },
     play: play, pause: pause, toggle: toggle, next: next, pick: pickTrack, setVolume: setVolume,
+    ytUrl: YT_URL, openYouTubeMusic: openYouTubeMusic,
     /* 검수용: 같은 편곡을 오프라인으로 렌더해 소리가 실제로 나는지 잰다 */
     renderOffline: function (trackIdx, seconds, band) {
       var AC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
