@@ -1223,7 +1223,7 @@ html[data-dark="1"] .chip,
 html[data-dark="1"] .datebar .nav,
 html[data-dark="1"] .bible-head .nav,
 html[data-dark="1"] .btn,
-html[data-dark="1"] .bgm-bar,
+html[data-dark="1"] .bgm,
 html[data-dark="1"] .bgm-next,
 html[data-dark="1"] .bgm-yt,
 html[data-dark="1"] .mini-card,
@@ -1239,7 +1239,9 @@ html[data-dark="1"] .chip { color: var(--sage); }
 html[data-dark="1"] .chip.on { background: var(--sage-soft); color: var(--sage); }
 html[data-dark="1"] .btn.solid { background: var(--sage); color: #17211C; }
 html[data-dark="1"] .back-btn { background: var(--sage); color: #17211C; }
+html[data-dark="1"] .bgm { background: rgba(31,35,41,.94); }
 html[data-dark="1"] .bgm-play { background: var(--sage); color: #17211C; }
+html[data-dark="1"] .bgm-name { color: var(--ink); }
 html[data-dark="1"] .bgm-pause i { background: #17211C; }
 html[data-dark="1"] .verse.hl-y .txt { background: rgba(253,239,168,.20); }
 html[data-dark="1"] .verse.hl-m .txt { background: rgba(207,235,220,.20); }
@@ -2846,6 +2848,7 @@ var DATA = {"meta":{"start":"2026-12-01","end":"2027-12-31","count":396,"title":
         (s.lock && s.lock.on
           ? '<div class="row-btns" style="margin-top:12px"><button class="btn small" data-act="lock-change">비밀번호 변경</button></div>'
           : '') +
+        '<div class="notify-note">비밀번호를 잊으면 앱을 열 수 없어요. 기억하기 쉬운 네 자리로 정해 주세요.</div>' +
       '</div>' +
 
       '<div class="card">' +

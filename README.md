@@ -1,4 +1,4 @@
-# 나만의 QT 노트 — 웹 버전 (아이폰 홈 화면 앱)
+# 은혜의 창 — 웹 버전 (아이폰 홈 화면 앱)
 
 이 폴더 하나를 그대로 GitHub Pages 저장소에 올리면, 폰 브라우저로 열고 **홈 화면에 추가**해서
 앱처럼 쓸 수 있습니다. 기록은 그 브라우저(홈 화면 앱) 안에만 저장됩니다.
@@ -7,7 +7,8 @@
 
 | 파일 | 쓰임 |
 | --- | --- |
-| `index.html` | 앱 전체 (앱 `qt-app/index.html`과 똑같은 한 장, 3.25MB) |
+| `index.html` | 앱 전체 (앱 `qt-app/index.html`과 똑같은 한 장, 3.9MB) |
+| `bible-data.js` | 성경 66권 1,189장 본문 (4.3MB, 처음 성경통독을 열 때 한 번만 불러옴) |
 | `manifest.json` | 홈 화면에 추가할 때 쓰는 이름·색·아이콘 |
 | `apple-touch-icon.png` | 180×180 · 아이폰 홈 화면 아이콘 |
 | `icon-192.png` / `icon-512.png` | 안드로이드·브라우저용 아이콘 |
@@ -16,7 +17,7 @@
 | `.nojekyll` | GitHub Pages 가 파일을 그대로 내보내도록 |
 | `push_to_pages.sh` | 저장소를 만든 뒤 올리고 Pages 를 켜는 스크립트 |
 
-`index.html`·아이콘·`manifest.json` 은 `cd qt-app && python3 make_web.py` 로 다시 만듭니다.
+`index.html`·`bible-data.js`·아이콘·`manifest.json` 은 `cd qt-app && python3 make_web.py` 로 다시 만듭니다.
 (`sw.js`·`.nojekyll`·이 설명서는 손으로 둔 파일이라 그대로 남습니다.)
 
 ## GitHub에 올리기
