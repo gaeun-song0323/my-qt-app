@@ -3326,7 +3326,11 @@ var DATA = {"meta":{"start":"2026-12-01","end":"2027-12-31","count":396,"title":
         refreshReadNumbers();
       } else {
         btn.textContent = J.read[cid] ? '✓ 읽었어요' : '이 장 읽음 체크';
-        if (J.read[cid]) toast(cid.split('-')[0] ? '읽기표에 ' + cid.replace('-', ' ') + '장을 채웠어요' : '');
+        if (J.read[cid]) {
+          var parts = cid.split('-');
+          var bk = bibleBook(parts[0]);
+          toast('읽기표에 ' + (bk ? bk.n : '') + ' ' + parts[1] + '장을 채웠어요.');
+        }
       }
     }
   }
