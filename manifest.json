@@ -1,7 +1,7 @@
 {
-  "name": "나만의 QT 노트",
-  "short_name": "QT 노트",
-  "description": "2026년 12월 1일부터 매일 성경 한 장을 읽고 기록하는 나만의 QT 노트",
+  "name": "은혜의 창",
+  "short_name": "은혜의 창",
+  "description": "매일 한 장 QT와 66권 성경통독, 성경읽기표, 성경퀴즈를 한 곳에 담은 말씀 노트",
   "lang": "ko",
   "start_url": "./index.html",
   "scope": "./",
